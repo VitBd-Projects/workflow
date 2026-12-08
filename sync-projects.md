@@ -9,17 +9,25 @@ command yourself, and ask him only to authorize the GitHub sign-in in his browse
 
 ## The idea
 
-One project is worked on from several computers: a Windows PC, a personal Mac and a work Mac. The work is done by
-Claude Code inside a local folder, which stays fast because nothing syncs while files are being written. GitHub is
-the meeting point between the machines:
+One project is worked on from several computers: a Windows PC, a personal Mac and a work Mac, never two at the same
+time. The work is done by Claude Code inside a local folder, which stays fast because nothing syncs while files are
+being written. GitHub is the meeting point between the machines, and **syncing happens only when Vit asks**, usually
+once at the end of work on one machine and once at the start on the next. Many sessions need no sync at all, when
+the next session will be on the same machine.
 
-- **Session start:** the local folder pulls what was done on the other machines.
-- **During work:** everything stays local; finished pieces are committed as usual.
-- **After every turn and at session end:** committed work is pushed to GitHub.
+There are no automatic sync hooks: do not add any. Cloud folders (iCloud, Google Drive) are not used for projects:
+they are slow with many small files and can damage a git repository.
 
-This is done by hooks in each project's `.claude/settings.json`, so nobody has to remember it. Cloud folders
-(iCloud, Google Drive) are not used for projects: they are slow with many small files and can damage a git
-repository.
+## The two commands
+
+| Vit says | You do |
+|---|---|
+| "sync" / «синхронизируй» (end of work) | Commit everything that is done (one clear English message), then `git push`. Report what went up. |
+| "check GitHub" / «проверь GitHub» (start of work) | `git fetch`; if GitHub is ahead, `git pull --ff-only`, then tell Vit what came in. If nothing is new, say so in one line. |
+
+If the histories diverged (work was done on two machines without a sync in between): do not force anything. Compare
+what each side changed and the dates, show Vit the differences in plain words, and merge the way he decides
+(`git pull --rebase` and resolve, or keep one side). Then push.
 
 ## Where things are
 
@@ -50,19 +58,12 @@ repository.
 ## Open a project
 
 1. `gh repo clone VitBd-Projects/<repo> ~/Projects/_BD_Projects/<repo>` (the folder is created by the clone).
-2. **Start a new Claude Code session inside that folder.** Only a session opened in the project folder reads the
-   project's instructions and runs its sync hooks.
+2. **Start a new Claude Code session inside that folder**, so it reads the project's instructions.
 3. Read the project's `AGENTS.md` / `CLAUDE.md` before working.
 
-## Daily rules
+## Rules
 
-- **Commit after each finished piece of work.** Only committed work travels; uncommitted files stay on that
-  machine. Before the person switches to another computer, everything must be committed (the hooks then push it).
-- **A `SYNC:` line at session start** means the pull failed (the machines diverged) or local commits are not on
-  GitHub yet. Sort it out before any work:
-  - not pushed yet: `git push`;
-  - diverged: `git pull --rebase`, resolve conflicts, run the project, push. Explain the conflict to the person if
-    the choice is not obvious.
+- Commit after each finished piece of work as usual; pushing waits for "sync".
 - **Never force-push** and never rewrite history that is already on GitHub without asking.
 - **Large files:** GitHub refuses files over 100 MB; keep repositories well under a few GB. Engine projects, models
   and video use Git LFS or stay out of git (`.gitignore`).
@@ -79,58 +80,7 @@ git add -A && git commit -m "Start project"
 gh repo create VitBd-Projects/<repo> --private --source . --remote origin --push
 ```
 
-Then add the sync hooks below to `.claude/settings.json`, commit, push, and note in the project's `AGENTS.md`
-which repository it is.
-
-## The sync hooks
-
-`.claude/settings.json` in the project (merge into an existing file, never replace it):
-
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { git pull --ff-only --quiet 2>&1 || echo \"SYNC: git pull failed, resolve it before working\"; }; n=$(git rev-list --count '@{u}..HEAD' 2>/dev/null); [ -n \"$n\" ] && [ \"$n\" != 0 ] && echo \"SYNC: $n local commit(s) not on GitHub yet\"; true",
-            "timeout": 60,
-            "statusMessage": "Pulling changes from GitHub"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git push --quiet 2>/dev/null; true",
-            "timeout": 60,
-            "async": true
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git push --quiet 2>/dev/null; true",
-            "timeout": 30
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-The commands are POSIX shell: they run in bash or zsh on a Mac and in Git Bash on Windows. A pull that succeeds is
-silent; only problems print a `SYNC:` line, which reaches Claude at session start. Hooks load when a session
-starts, so a newly added hook works from the next session.
+Then note in the project's `AGENTS.md` which repository it is and link this guide.
 
 ## Keep this page clean
 
