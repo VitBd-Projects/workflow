@@ -51,17 +51,20 @@ API reads of the branch, `VERSION`, README and commit comparison. For a requeste
 
 1. Include completed local commits as well as ready changes. With nothing new to send, keep the current version.
    Cloning, checking, pulling and ordinary local commits never increment it.
-2. For a new project, start at `1.0.0`. For an existing project without a version, start at `1.0.0` on its next
-   requested sync with changes. Continue an existing project sequence. If a file or tag already serves another
-   purpose, resolve the naming conflict with Vit before writing. Normally increase the last number once per
-   outgoing sync, for example `1.0.0` → `1.0.1`. Use a different increment if Vit requests it.
+2. Use exactly two digits separated by a dot (`X.Y`). Start a new project at `1.0`. For an unversioned project,
+   start at `1.0` on its next requested sync with changes. Advance one step per outgoing sync, for example
+   `1.0` → `1.1` → `1.2`. After `1.9` comes `2.0`. At `9.9`, ask Vit how to continue before issuing another version.
+   For older three-part sync versions, keep published tags and history. On the next sync with changes, take
+   the first two digits and advance one step, so an initial three-part version starting with `1.0` becomes `1.1`.
+   This format supersedes older three-part sync examples in project notes. If either of the first two parts
+   has multiple digits, or a file or tag would conflict, ask Vit before writing.
 3. **Before pushing**, write the number alone in the root `VERSION` file. Show the same version, date and
    machine near the top of `README.md`. Prepend a row to the README history with a link to the version tag,
    date (`YYYY-MM-DD`), source machine and a short summary. Preserve older rows. Use a recognizable label
    such as Windows PC, personal Mac or work Mac. Ask if uncertain. Omit hostnames and credentials.
 4. Review the staged files for secrets and generated output. Commit with the version and a short English
-   description. Create an annotated tag `vX.Y.Z` on that commit. Push the branch and that tag together with
-   `git push --atomic origin HEAD:refs/heads/<branch> refs/tags/vX.Y.Z`, substituting the branch and version.
+   description. Create an annotated tag `vX.Y` on that commit. Push the branch and that tag together with
+   `git push --atomic origin HEAD:refs/heads/<branch> refs/tags/vX.Y`, substituting the branch and version.
    If the push fails, check the remote first. Retry the same prepared commit and tag when safe.
 5. Verify that the remote branch and the commit referenced by the tag match the local commit. Check the
    version displayed on GitHub before reporting success.
@@ -119,11 +122,11 @@ git init -b main
 git add -A
 git diff --cached --stat
 # Review the staged content before committing.
-git commit -m "Start project v1.0.0"
-git tag -a v1.0.0 -m "Initial project version 1.0.0"
+git commit -m "Start project v1.0"
+git tag -a v1.0 -m "Initial project version 1.0"
 gh repo create "VitBd-Projects/<repo>" --private --source . --remote origin
 # Confirm the destination and private visibility before pushing.
-git push --atomic -u origin main refs/tags/v1.0.0
+git push --atomic -u origin main refs/tags/v1.0
 ```
 
 Verify the remote branch, version and tag as above.
