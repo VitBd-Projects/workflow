@@ -14,6 +14,7 @@ approval).
 | Guide | Read it when |
 |---|---|
 | [sync-projects.md](sync-projects.md) | Starting a project that will be worked on from more than one computer, setting up a new computer, or opening a synced project on a machine where it is not yet. |
+| [lean-instructions.md](lean-instructions.md) | Writing or editing any `CLAUDE.md` or skill, and once on each machine to bring its own files in line. |
 
 ## Rules for this repository
 
